@@ -36,13 +36,13 @@ export class AuthService {
     );
   }
 
-  loginWithGoogle(): Observable<{ redirectUrl?: string }> {
-    return this.api.post<{ redirectUrl?: string }>('/auth/google', {}).pipe(
-      tap(() => {
-        this.isAuthChecked = true;
-        this.isAuthenticated = true;
-      }),
-    );
+  loginWithGoogle(returnUrl: string = `${window.location.origin}/`): void {
+    debugger;
+    const params = new URLSearchParams({
+      providerId: '1',
+      returnUrl,
+    });
+    window.location.href = `/api/auth/external-login?${params.toString()}`;
   }
 
   signup(signupModel: ISignup) {

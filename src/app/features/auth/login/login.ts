@@ -62,23 +62,6 @@ export class Login extends BaseComponent {
   onGoogleLogin() {
     this.serverError.set(null);
     this.isGoogleLoading.set(true);
-
-    this.authService.loginWithGoogle().subscribe({
-      next: (res) => {
-        this.isGoogleLoading.set(false);
-        if (res?.redirectUrl) {
-          window.location.href = res.redirectUrl;
-        } else {
-          this.router.navigate(['']);
-        }
-      },
-      error: () => {
-        // Fallback / simulation for prepared Google OAuth API
-        setTimeout(() => {
-          this.isGoogleLoading.set(false);
-          this.router.navigate(['']);
-        }, 600);
-      },
-    });
+    this.authService.loginWithGoogle();
   }
 }
