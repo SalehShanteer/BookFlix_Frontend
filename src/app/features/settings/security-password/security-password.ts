@@ -1,5 +1,11 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, OnInit, inject, signal, computed, viewChild } from '@angular/core';
+import {
+  FormBuilder,
+  FormGroup,
+  FormGroupDirective,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { LocalePipe } from '../../../shared/pipes/locale-pipe';
 import { PasswordField } from '../../../shared/components/password-field/password-field';
@@ -13,6 +19,7 @@ import { GoogleIcon } from '../../../shared/components/google-icon/google-icon';
 import { PasswordStrengthMeter } from '../../../shared/components/password-strength-meter/password-strength-meter';
 import { Alert } from '../../../shared/components/alert/alert';
 import { SectionHeader } from '../../../shared/components/section-header/section-header';
+import { BaseComponent } from '../../../shared/base/base-component';
 
 @Component({
   selector: 'app-security-password',
@@ -31,11 +38,11 @@ import { SectionHeader } from '../../../shared/components/section-header/section
   templateUrl: './security-password.html',
   styleUrl: './security-password.scss',
 })
-export class SecurityPassword implements OnInit {
+export class SecurityPassword extends BaseComponent implements OnInit {
   private fb = inject(FormBuilder);
   private userService = inject(UserService);
+  private passwordFormDir = viewChild(FormGroupDirective);
 
-  // --- Password Management State ---
   isChangingPassword = signal<boolean>(false);
   passwordSuccessMessage = signal<string | null>(null);
   passwordErrorMessage = signal<string | null>(null);
@@ -46,10 +53,9 @@ export class SecurityPassword implements OnInit {
       newPassword: ['', [Validators.required, StrongPasswordValidator()]],
       confirmPassword: ['', [Validators.required]],
     },
-    { validators: PasswordMatchValidator }
+    { validators: PasswordMatchValidator },
   );
 
-  // --- Active Sessions State ---
   isLoadingSessions = signal<boolean>(false);
   revokingSessionId = signal<string | null>(null);
   isRevokingAll = signal<boolean>(false);
@@ -102,6 +108,7 @@ export class SecurityPassword implements OnInit {
   oauthSuccessMessage = signal<string | null>(null);
   oauthErrorMessage = signal<string | null>(null);
 
+  // For View Only
   oauthProviders = signal<OAuthAccount[]>([
     {
       id: 'google',
@@ -118,9 +125,6 @@ export class SecurityPassword implements OnInit {
     this.loadOAuthAccounts();
   }
 
-  // ==========================================
-  // Password Change Operations
-  // ==========================================
   onChangePassword(): void {
     this.passwordSuccessMessage.set(null);
     this.passwordErrorMessage.set(null);
@@ -131,35 +135,28 @@ export class SecurityPassword implements OnInit {
     }
 
     const { currentPassword, newPassword } = this.passwordForm.value;
-
     this.isChangingPassword.set(true);
 
-    this.userService
-      .updatePassword({
-        currentPassword,
-        newPassword,
-      })
-      .subscribe({
-        next: () => {
-          this.isChangingPassword.set(false);
-          this.passwordSuccessMessage.set('PasswordUpdatedSuccessfully');
-          this.passwordForm.reset();
-        },
-        error: (err) => {
-          this.isChangingPassword.set(false);
-          console.error('Password update error:', err);
-          const errorMsg =
-            err.error?.error ||
-            err.error?.message ||
-            'ServerErrorMessage';
-          this.passwordErrorMessage.set(errorMsg);
-        },
-      });
+    this.userService.updatePassword({ currentPassword, newPassword }).subscribe({
+      next: () => {
+        this.isChangingPassword.set(false);
+        this.passwordSuccessMessage.set('PasswordUpdatedSuccessfully');
+        this.passwordFormDir()?.resetForm({
+          currentPassword: '',
+          newPassword: '',
+          confirmPassword: '',
+        });
+        this.passwordForm.markAsUntouched();
+      },
+      error: (err) => {
+        this.isChangingPassword.set(false);
+        console.error('Password update error:', err);
+        this.passwordErrorMessage.set(this.getServerErrorMessage(err));
+      },
+    });
   }
 
-  // ==========================================
-  // Active Sessions Operations (Prepared for API)
-  // ==========================================
+  // Not implemented yet
   loadSessions(): void {
     this.isLoadingSessions.set(true);
     this.userService.getActiveSessions().subscribe({
@@ -175,6 +172,7 @@ export class SecurityPassword implements OnInit {
     });
   }
 
+  // Not implemented yet
   revokeSession(session: ActiveSession): void {
     if (session.isCurrent) return;
 
@@ -196,6 +194,7 @@ export class SecurityPassword implements OnInit {
     });
   }
 
+  // Not implemented yet
   revokeAllOtherSessions(): void {
     this.sessionSuccessMessage.set(null);
     this.sessionErrorMessage.set(null);
@@ -226,9 +225,7 @@ export class SecurityPassword implements OnInit {
     }
   }
 
-  // ==========================================
-  // Connected OAuth Accounts (Prepared for API)
-  // ==========================================
+  // Not implemented yet
   loadOAuthAccounts(): void {
     this.isLoadingOAuth.set(true);
     this.userService.getOAuthAccounts().subscribe({
@@ -244,6 +241,7 @@ export class SecurityPassword implements OnInit {
     });
   }
 
+  // Not implemented yet
   connectOAuth(provider: OAuthAccount): void {
     this.oauthSuccessMessage.set(null);
     this.oauthErrorMessage.set(null);
@@ -258,10 +256,8 @@ export class SecurityPassword implements OnInit {
         }
         this.oauthProviders.update((providers) =>
           providers.map((p) =>
-            p.id === provider.id
-              ? { ...p, connected: true, email: `user@${provider.id}.com` }
-              : p
-          )
+            p.id === provider.id ? { ...p, connected: true, email: `user@${provider.id}.com` } : p,
+          ),
         );
         this.oauthSuccessMessage.set('AccountConnectedSuccess');
       },
@@ -272,8 +268,8 @@ export class SecurityPassword implements OnInit {
             providers.map((p) =>
               p.id === provider.id
                 ? { ...p, connected: true, email: `user@${provider.id}.com` }
-                : p
-            )
+                : p,
+            ),
           );
           this.oauthSuccessMessage.set('AccountConnectedSuccess');
         }, 600);
@@ -281,6 +277,7 @@ export class SecurityPassword implements OnInit {
     });
   }
 
+  // Not implemented yet
   disconnectOAuth(provider: OAuthAccount): void {
     this.oauthSuccessMessage.set(null);
     this.oauthErrorMessage.set(null);
@@ -291,8 +288,8 @@ export class SecurityPassword implements OnInit {
         this.processingOAuthProviderId.set(null);
         this.oauthProviders.update((providers) =>
           providers.map((p) =>
-            p.id === provider.id ? { ...p, connected: false, email: undefined } : p
-          )
+            p.id === provider.id ? { ...p, connected: false, email: undefined } : p,
+          ),
         );
         this.oauthSuccessMessage.set('AccountDisconnectedSuccess');
       },
@@ -301,8 +298,8 @@ export class SecurityPassword implements OnInit {
           this.processingOAuthProviderId.set(null);
           this.oauthProviders.update((providers) =>
             providers.map((p) =>
-              p.id === provider.id ? { ...p, connected: false, email: undefined } : p
-            )
+              p.id === provider.id ? { ...p, connected: false, email: undefined } : p,
+            ),
           );
           this.oauthSuccessMessage.set('AccountDisconnectedSuccess');
         }, 500);
