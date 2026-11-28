@@ -37,7 +37,6 @@ export class AuthService {
   }
 
   loginWithGoogle(returnUrl: string = `${window.location.origin}/`): void {
-    debugger;
     const params = new URLSearchParams({
       providerId: '1',
       returnUrl,

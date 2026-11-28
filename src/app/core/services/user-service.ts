@@ -26,6 +26,10 @@ export class UserService {
     return this.apiService.put<User>('/Users/email', emailData);
   }
 
+  updateProfile(profileData: { username: string; email: string }): Observable<User> {
+    return this.apiService.put<User>('/Users/profile', profileData);
+  }
+
   getUserProfileImage(): Observable<Blob> {
     return this.apiService.get<Blob>('/Users/ProfileImage', { responseType: 'blob' });
   }

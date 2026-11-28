@@ -44,7 +44,9 @@
             </div>
 
             <div class="col-12 mt-4">
-              <div class="metadata-banner d-flex align-items-center justify-content-between flex-wrap gap-3">
+              <div
+                class="metadata-banner d-flex align-items-center justify-content-between flex-wrap gap-3"
+              >
                 <div class="d-flex align-items-center gap-2 registration-info">
                   <i class="bi bi-info-circle info-icon"></i>
                   <span class="metadata-label">{{ 'MemberRegistration' | locale }}:</span>
@@ -52,7 +54,7 @@
                 </div>
                 <div class="uuid-badge d-flex align-items-center gap-2">
                   <span class="uuid-label">{{ 'SystemUUID' | locale }}:</span>
-                  <span class="uuid-value">{{ user()?.id || '8f9b2a10-4c3d-4e5f-9a1b-2c3d4e5f6a7b' }}</span>
+                  <span class="uuid-value">{{ user()?.id }}</span>
                 </div>
               </div>
             </div>
